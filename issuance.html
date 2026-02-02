@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WAMS - Management System</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; }
+        .glass { background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(8px); }
+        .modal-bg { background: rgba(0, 0, 0, 0.4); }
+        .custom-scroll::-webkit-scrollbar { width: 6px; }
+        .custom-scroll::-webkit-scrollbar-track { background: #f1f1f1; }
+        .custom-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+    </style>
+</head>
+<body class="bg-slate-50 min-h-screen">
+
+    <!-- LOGIN INTERFACE -->
+    <div id="loginSection" class="flex items-center justify-center min-h-screen p-4">
+        <div class="glass p-8 rounded-2xl shadow-xl w-full max-w-md border border-slate-200">
+            <div class="text-center mb-8">
+                <div class="inline-flex items-center justify-center w-16 h-16 bg-blue-600 text-white rounded-full mb-4 shadow-lg">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
+                    </svg>
+                </div>
+                <h1 class="text-2xl font-bold text-slate-800">WAMS Login</h1>
+                <p class="text-slate-500 text-sm mt-2">Manage and Track Corporate Assets</p>
+            </div>
+
+            <form id="loginForm" class="space-y-5">
+                <div>
+                    <label class="block text-sm font-semibold text-slate-700 mb-1">Username</label>
+                    <input type="text" id="username" required class="w-full px-4 py-3 rounded-lg border border-slate-300 focus:ring-2 focus:ring-blue-500 outline-none transition-all">
+                </div>
+                <div>
+                    <label class="block text-sm font-semibold text-slate-700 mb-1">Password</label>
+                    <input type="password" id="password" required class="w-full px-4 py-3 rounded-lg border border-slate-300 focus:ring-2 focus:ring-blue-500 outline-none transition-all">
+                </div>
+                <div id="loginError" class="hidden text-red-500 text-sm bg-red-50 p-3 rounded-lg border border-red-100 text-center">
+                    Invalid credentials.
+                </div>
+                <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 rounded-lg shadow-md transition-all">
+                    Sign In
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- MAIN DASHBOARD -->
+    <div id="dashboardSection" class="hidden min-h-screen flex">
+        <aside class="w-64 bg-slate-900 text-white flex-shrink-0 flex flex-col">
+            <div class="p-6 border-b border-slate-800 flex items-center space-x-2">
+                <div class="bg-blue-600 p-1 rounded">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path d="M13 10V3L4 14h7v7l9-11h-7z" stroke-width="2"/></svg>
+                </div>
+                <span class="font-bold text-lg">WAMS</span>
+            </div>
+            <nav id="sidebarMenu" class="flex-grow p-4 space-y-2"></nav>
+            <div class="p-4 border-t border-slate-800">
+                <button onclick="logout()" class="w-full flex items-center space-x-3 px-4 py-2 text-slate-400 hover:text-white hover:bg-slate-800 rounded-lg transition-colors">
+                    <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" stroke-width="2"/></svg>
+                    <span>Logout</span>
+                </button>
+            </div>
+        </aside>
+
+        <div class="flex-grow flex flex-col overflow-hidden">
+            <header class="bg-white border-b border-slate-200 px-8 py-4 flex justify-between items-center shadow-sm">
+                <h2 id="pageTitle" class="text-xl font-bold text-slate-800">Dashboard</h2>
+                <div class="flex items-center space-x-4">
+                    <span id="userBadge" class="bg-blue-50 text-blue-700 px-3 py-1 rounded-full text-sm font-semibold border border-blue-100"></span>
+                </div>
+            </header>
+            <main id="mainContent" class="flex-grow overflow-auto p-8"></main>
+        </div>
+    </div>
+
+    <!-- ASSET MODAL -->
+    <div id="assetModal" class="fixed inset-0 modal-bg hidden z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden flex flex-col max-h-[90vh]">
+            <div class="px-6 py-4 bg-slate-50 border-b border-slate-200 flex justify-between items-center">
+                <h3 class="font-bold text-slate-800">Select Assets</h3>
+                <button onclick="closeAssetModal()" class="text-slate-400 hover:text-slate-600 text-2xl">&times;</button>
+            </div>
+            <!-- Asset Search Bar -->
+            <div class="px-6 py-4 bg-white border-b border-slate-100">
+                <div class="relative">
+                    <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400">
+                        <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" stroke-width="2"/></svg>
+                    </span>
+                    <input type="text" id="assetModalSearch" oninput="filterAvailableAssets()" placeholder="Search Asset Code or Description..." class="w-full pl-10 pr-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-sm">
+                </div>
+            </div>
+            <div class="p-6 space-y-3 overflow-y-auto flex-grow custom-scroll" id="assetList"></div>
+            <div class="p-6 border-t border-slate-100 flex justify-end">
+                <button onclick="confirmAssetSelection()" class="bg-blue-600 text-white px-6 py-2 rounded-lg font-bold hover:bg-blue-700">Add Selected</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- SUCCESS MODAL -->
+    <div id="successModal" class="fixed inset-0 modal-bg hidden z-[60] flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-sm overflow-hidden text-center p-8">
+            <div class="w-16 h-16 bg-green-100 text-green-600 rounded-full flex items-center justify-center mx-auto mb-4">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-10 w-10" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path d="M5 13l4 4L19 7" stroke-width="2"/></svg>
+            </div>
+            <h3 class="text-xl font-bold text-slate-800 mb-2">Issuance Successful</h3>
+            <div class="bg-slate-50 rounded-lg p-4 mb-6 space-y-2">
+                <div class="text-xs text-slate-500 uppercase font-semibold">Series Generated</div>
+                <div id="successSeries" class="text-lg font-mono font-bold text-blue-600"></div>
+                <div class="text-xs text-slate-500 uppercase font-semibold pt-2">Slip Number</div>
+                <div id="successSlipNo" class="text-md font-semibold text-slate-700"></div>
+            </div>
+            <button onclick="closeSuccessModal()" class="w-full bg-slate-800 text-white py-3 rounded-xl font-bold hover:bg-slate-900 transition-all">Close</button>
+        </div>
+    </div>
+
+    <script>
+        // --- DATA ---
+        const costCenters = {
+            "1012": "Information Technology",
+            "1126": "Property and Materials Section",
+            "1118": "Fixed Asset and Budget Section"
+        };
+
+        const employees = ["emp1", "emp2", "emp3", "admin", "pms", "pms1"];
+
+        const availableAssets = [
+            { code: "CDO26-00012345", description: "Laptop", status: "Available" },
+            { code: "CDO26-00012346", description: "CPU", status: "Available" },
+            { code: "CDO26-00012347", description: "Monitor 24\"", status: "Available" },
+            { code: "CDO26-00012348", description: "Workstation Table", status: "Available" },
+            { code: "CDO26-00012349", description: "Laser Jet Printer", status: "Available" },
+            { code: "CDO26-00012350", description: "Filing Cabinet", status: "Available" },
+            { code: "CDO26-00012351", description: "Ergonomic Office Chair", status: "Available" }
+        ];
+
+        let issuances = []; 
+        let currentUser = null;
+        let selectedAssetsForForm = [];
+        let issuanceSeriesCounter = 1;
+
+        // --- AUTH ---
+        document.getElementById('loginForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const u = document.getElementById('username').value;
+            const p = document.getElementById('password').value;
+            if ((u === 'pms' || u === 'pms1') && p === u) initUser(u, 'PMS');
+            else if ((u === 'emp1' || u === 'emp2' || u === 'emp3') && p === u) initUser(u, 'Employee');
+            else document.getElementById('loginError').classList.remove('hidden');
+        });
+
+        function initUser(username, role) {
+            currentUser = { username, role };
+            document.getElementById('loginSection').classList.add('hidden');
+            document.getElementById('dashboardSection').classList.remove('hidden');
+            document.getElementById('userBadge').textContent = `${username.toUpperCase()} (${role})`;
+            renderSidebar();
+            if (role === 'PMS') showPMSIssuance(); else showEmployeeDashboard();
+        }
+
+        function logout() {
+            currentUser = null;
+            document.getElementById('dashboardSection').classList.add('hidden');
+            document.getElementById('loginSection').classList.remove('hidden');
+            document.getElementById('loginForm').reset();
+        }
+
+        function renderSidebar() {
+            const menu = document.getElementById('sidebarMenu');
+            menu.innerHTML = currentUser.role === 'PMS' ? `
+                <button onclick="showPMSIssuance()" class="sidebar-btn w-full flex items-center space-x-3 px-4 py-3 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-all"><span>PMS Issuance</span></button>
+                <button onclick="showRecords()" class="sidebar-btn w-full flex items-center space-x-3 px-4 py-3 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-all"><span>Issuance Records</span></button>
+            ` : `
+                <button onclick="showEmployeeDashboard()" class="sidebar-btn w-full flex items-center space-x-3 px-4 py-3 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-all"><span>My Assets</span></button>
+                <button onclick="showReceiving()" class="sidebar-btn w-full flex items-center space-x-3 px-4 py-3 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-all"><span>Asset Receiving</span></button>
+                <button onclick="showTransferToAccountable()" class="sidebar-btn w-full flex items-center space-x-3 px-4 py-3 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-all"><span>Transfer to Accountable</span></button>
+            `;
+        }
+
+        // --- PMS FORM ---
+        function showPMSIssuance() {
+            document.getElementById('pageTitle').textContent = "New Issuance Slip";
+            selectedAssetsForForm = [];
+            
+            document.getElementById('mainContent').innerHTML = `
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                    <form id="issuanceForm" class="p-8 grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div class="space-y-2"><label class="text-sm font-semibold text-slate-700">Issuance Date</label><input type="date" id="issDate" required class="w-full border rounded-lg p-2.5"></div>
+                        <div class="space-y-2"><label class="text-sm font-semibold text-slate-700">Issued By</label><input type="text" id="issuedBy" readonly class="w-full border rounded-lg p-2.5 bg-slate-50" value="${currentUser.username}"></div>
+                        <div class="space-y-2"><label class="text-sm font-semibold text-slate-700">Issuance Slip No.</label><input type="text" id="issSlipNo" required placeholder="IS-XXXX" class="w-full border rounded-lg p-2.5"></div>
+                        <div class="space-y-2"><label class="text-sm font-semibold text-slate-700">MRS No.</label><input type="text" id="mrsNo" required placeholder="MRS-XXXX" class="w-full border rounded-lg p-2.5"></div>
+                        
+                        <!-- Searchable Issued To -->
+                        <div class="space-y-2 relative">
+                            <label class="text-sm font-semibold text-slate-700">Issued To</label>
+                            <input type="text" id="issuedToInput" onfocus="showSearchDropdown('issuedTo')" oninput="filterSearchDropdown('issuedTo')" placeholder="Search Employee..." class="w-full border rounded-lg p-2.5 focus:ring-2 focus:ring-blue-500 outline-none" autocomplete="off">
+                            <div id="issuedToDropdown" class="hidden absolute z-20 w-full mt-1 bg-white border border-slate-200 rounded-lg shadow-xl max-h-40 overflow-y-auto custom-scroll"></div>
+                        </div>
+
+                        <!-- Searchable Accountable To -->
+                        <div class="space-y-2 relative">
+                            <div class="flex justify-between items-center">
+                                <label class="text-sm font-semibold text-slate-700">Accountable To</label>
+                                <label class="flex items-center space-x-2 text-xs text-slate-500 cursor-pointer">
+                                    <input type="checkbox" id="accOthers" onchange="toggleAccountableOthers()" class="rounded border-slate-300">
+                                    <span>Others</span>
+                                </label>
+                            </div>
+                            <input type="text" id="accountableToInput" onfocus="showSearchDropdown('accountableTo')" oninput="filterSearchDropdown('accountableTo')" placeholder="Search Employee..." class="w-full border rounded-lg p-2.5 focus:ring-2 focus:ring-blue-500 outline-none" autocomplete="off">
+                            <div id="accountableToDropdown" class="hidden absolute z-20 w-full mt-1 bg-white border border-slate-200 rounded-lg shadow-xl max-h-40 overflow-y-auto custom-scroll"></div>
+                        </div>
+
+                        <!-- Searchable Cost Center -->
+                        <div class="space-y-2 relative">
+                            <label class="text-sm font-semibold text-slate-700">Cost Center No.</label>
+                            <input type="text" id="ccSearchInput" onfocus="showSearchDropdown('cc')" oninput="filterSearchDropdown('cc')" placeholder="Search CC No..." class="w-full border rounded-lg p-2.5 focus:ring-2 focus:ring-blue-500 outline-none" autocomplete="off">
+                            <div id="ccDropdown" class="hidden absolute z-20 w-full mt-1 bg-white border border-slate-200 rounded-lg shadow-xl max-h-40 overflow-y-auto custom-scroll"></div>
+                            <input type="hidden" id="ccNo" value="">
+                        </div>
+
+                        <div class="space-y-2"><label class="text-sm font-semibold text-slate-700">CC Description</label><input type="text" id="ccDesc" readonly class="w-full border rounded-lg p-2.5 bg-slate-50 text-slate-500"></div>
+
+                        <div class="md:col-span-2 border-t pt-4">
+                            <div class="flex justify-between items-center mb-4"><h3 class="font-bold text-slate-800">Asset Items</h3><button type="button" onclick="openAssetModal()" class="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm hover:bg-blue-700 transition-colors shadow">+ Add Asset</button></div>
+                            <div class="text-sm border rounded-xl overflow-hidden shadow-sm"><table class="w-full"><thead class="bg-slate-50"><tr><th class="p-3 text-left border-b">Asset Code</th><th class="p-3 text-left border-b">Description</th></tr></thead><tbody id="assetRows"><tr><td colspan="2" class="p-6 text-center text-slate-400 italic">No assets added</td></tr></tbody></table></div>
+                        </div>
+                        <div class="md:col-span-2 flex justify-end pt-6"><button type="submit" class="bg-green-600 text-white px-10 py-3 rounded-xl font-bold hover:bg-green-700 shadow-lg transition-all active:scale-95">Process Issuance</button></div>
+                    </form>
+                </div>
+            `;
+            document.getElementById('issDate').valueAsDate = new Date();
+            
+            document.getElementById('issuanceForm').onsubmit = (e) => {
+                e.preventDefault();
+                if(selectedAssetsForForm.length === 0) {
+                    alert("Please add at least one asset.");
+                    return;
+                }
+                processIssuance();
+            };
+        }
+
+        // --- SEARCHABLE DROPDOWN LOGIC ---
+        function showSearchDropdown(type) {
+            // Use setTimeout to allow previous field blurred states to settle if needed
+            const dropdown = document.getElementById(type + 'Dropdown');
+            if (dropdown) {
+                dropdown.classList.remove('hidden');
+                filterSearchDropdown(type);
+            }
+        }
+
+        function filterSearchDropdown(type) {
+            let inputId;
+            if (type === 'cc') inputId = 'ccSearchInput';
+            else if (type === 'issuedTo') inputId = 'issuedToInput';
+            else if (type === 'accountableTo') inputId = 'accountableToInput';
+            
+            const input = document.getElementById(inputId);
+            if (!input) return;
+            
+            const searchVal = input.value.toLowerCase();
+            const dropdown = document.getElementById(type + 'Dropdown');
+            if (!dropdown) return;
+            
+            dropdown.innerHTML = '';
+            
+            let filtered = [];
+            if (type === 'cc') {
+                filtered = Object.keys(costCenters).filter(k => k.includes(searchVal) || costCenters[k].toLowerCase().includes(searchVal));
+            } else {
+                filtered = employees.filter(e => e.toLowerCase().includes(searchVal));
+            }
+
+            if (filtered.length === 0) {
+                dropdown.innerHTML = '<div class="p-3 text-sm text-slate-400">No results found</div>';
+                return;
+            }
+
+            filtered.forEach(item => {
+                const div = document.createElement('div');
+                div.className = "p-3 hover:bg-blue-50 cursor-pointer border-b last:border-0 border-slate-50";
+                
+                if (type === 'cc') {
+                    div.innerHTML = `<div class="text-sm font-bold">${item}</div><div class="text-xs text-slate-500">${costCenters[item]}</div>`;
+                    // Use mousedown instead of click to prevent issues with field blur events
+                    div.onmousedown = (e) => {
+                        const ccInput = document.getElementById('ccSearchInput');
+                        const ccNo = document.getElementById('ccNo');
+                        const ccDesc = document.getElementById('ccDesc');
+                        if (ccInput) ccInput.value = item;
+                        if (ccNo) ccNo.value = item;
+                        if (ccDesc) ccDesc.value = costCenters[item];
+                        dropdown.classList.add('hidden');
+                    };
+                } else {
+                    div.innerHTML = `<div class="text-sm font-semibold">${item}</div>`;
+                    div.onmousedown = (e) => {
+                        const targetInput = document.getElementById(type + 'ToInput');
+                        if (targetInput) targetInput.value = item;
+                        dropdown.classList.add('hidden');
+                    };
+                }
+                dropdown.appendChild(div);
+            });
+        }
+
+        // --- ASSET MODAL SEARCH LOGIC ---
+        function filterAvailableAssets() {
+            const searchVal = document.getElementById('assetModalSearch').value.toLowerCase();
+            const list = document.getElementById('assetList');
+            if (!list) return;
+            const items = list.querySelectorAll('.asset-item-container');
+            
+            let countVisible = 0;
+            items.forEach(item => {
+                const code = item.dataset.code.toLowerCase();
+                const desc = item.dataset.desc.toLowerCase();
+                if (code.includes(searchVal) || desc.includes(searchVal)) {
+                    item.classList.remove('hidden');
+                    countVisible++;
+                } else {
+                    item.classList.add('hidden');
+                }
+            });
+
+            const noResult = document.getElementById('assetNoResults');
+            if (countVisible === 0) {
+                if (!noResult) {
+                    const div = document.createElement('div');
+                    div.id = 'assetNoResults';
+                    div.className = 'text-center py-10 text-slate-400 italic';
+                    div.textContent = 'No matching assets found.';
+                    list.appendChild(div);
+                }
+            } else if (noResult) {
+                noResult.remove();
+            }
+        }
+
+        // Global click handler to close dropdowns when clicking outside
+        window.addEventListener('mousedown', (e) => {
+            if (!e.target.closest('.relative')) {
+                document.querySelectorAll('[id$="Dropdown"]').forEach(d => d.classList.add('hidden'));
+            }
+        });
+
+        function toggleAccountableOthers() {
+            const isChecked = document.getElementById('accOthers').checked;
+            const input = document.getElementById('accountableToInput');
+            if (isChecked) {
+                input.value = "accounted to Cost Center";
+                input.readOnly = true;
+                input.classList.add('bg-slate-50', 'text-slate-500');
+            } else {
+                input.value = "";
+                input.readOnly = false;
+                input.classList.remove('bg-slate-50', 'text-slate-500');
+            }
+        }
+
+        function openAssetModal() {
+            const list = document.getElementById('assetList');
+            if (!list) return;
+            list.innerHTML = '';
+            document.getElementById('assetModalSearch').value = '';
+            
+            availableAssets.filter(a => a.status === 'Available').forEach(asset => {
+                const isAlreadySelected = selectedAssetsForForm.some(s => s.code === asset.code);
+                list.innerHTML += `
+                    <label class="asset-item-container flex items-center space-x-4 p-4 border rounded-xl hover:bg-slate-50 cursor-pointer transition-colors" data-code="${asset.code}" data-desc="${asset.description}">
+                        <input type="checkbox" class="w-5 h-5 rounded border-slate-300 asset-checkbox focus:ring-blue-500" data-code="${asset.code}" data-desc="${asset.description}" ${isAlreadySelected ? 'checked' : ''}>
+                        <div class="flex-grow">
+                            <div class="font-bold text-slate-800">${asset.code}</div>
+                            <div class="text-sm text-slate-500">${asset.description}</div>
+                        </div>
+                    </label>
+                `;
+            });
+
+            if (list.innerHTML === '') {
+                list.innerHTML = '<div class="text-center py-10 text-slate-400">No available assets to issue.</div>';
+            }
+
+            document.getElementById('assetModal').classList.remove('hidden');
+        }
+
+        function closeAssetModal() { document.getElementById('assetModal').classList.add('hidden'); }
+
+        function confirmAssetSelection() {
+            const checks = document.querySelectorAll('.asset-checkbox:checked');
+            selectedAssetsForForm = Array.from(checks).map(c => ({ code: c.dataset.code, description: c.dataset.desc }));
+            const rows = document.getElementById('assetRows');
+            if (rows) {
+                rows.innerHTML = selectedAssetsForForm.length ? selectedAssetsForForm.map(a => `
+                    <tr class="hover:bg-slate-50">
+                        <td class="p-3 border-b">${a.code}</td>
+                        <td class="p-3 border-b">${a.description}</td>
+                    </tr>`).join('') : '<tr><td colspan="2" class="p-6 text-center text-slate-400 italic">No assets added</td></tr>';
+            }
+            closeAssetModal();
+        }
+
+        function processIssuance() {
+            const yearSuffix = new Date().getFullYear().toString().slice(-2);
+            const series = `BP02-AAF-${yearSuffix}${issuanceSeriesCounter.toString().padStart(5, '0')}`;
+            const accountableTo = document.getElementById('accountableToInput').value;
+            const issuedTo = document.getElementById('issuedToInput').value;
+            const slipNo = document.getElementById('issSlipNo').value;
+
+            selectedAssetsForForm.forEach(asset => {
+                const assetObj = availableAssets.find(a => a.code === asset.code);
+                if (assetObj) assetObj.status = 'Issued';
+                
+                issuances.push({
+                    series, slipNo, date: document.getElementById('issDate').value,
+                    assetCode: asset.code, assetDescription: asset.description,
+                    issuedTo, accountableTo, status: 'Issuance Pending',
+                    costCenter: document.getElementById('ccNo').value, issuedBy: currentUser.username
+                });
+            });
+
+            issuanceSeriesCounter++;
+            document.getElementById('successSeries').textContent = series;
+            document.getElementById('successSlipNo').textContent = slipNo;
+            document.getElementById('successModal').classList.remove('hidden');
+        }
+
+        function closeSuccessModal() {
+            document.getElementById('successModal').classList.add('hidden');
+            showPMSIssuance();
+        }
+
+        function showRecords() {
+            document.getElementById('pageTitle').textContent = "Issuance Records";
+            document.getElementById('mainContent').innerHTML = renderTable(issuances, false);
+        }
+
+        function showEmployeeDashboard() {
+            document.getElementById('pageTitle').textContent = "My Assets";
+            document.getElementById('mainContent').innerHTML = renderTable(issuances.filter(i => i.status === 'Accepted' && i.accountableTo === currentUser.username), false);
+        }
+
+        function showReceiving() {
+            document.getElementById('pageTitle').textContent = "Asset Receiving";
+            document.getElementById('mainContent').innerHTML = renderTable(issuances.filter(i => (i.status === 'Issuance Pending' && i.issuedTo === currentUser.username) || (i.status === 'Transfer Pending' && i.accountableTo === currentUser.username)), true);
+        }
+
+        function showTransferToAccountable() {
+            document.getElementById('pageTitle').textContent = "Transfer to Accountable";
+            document.getElementById('mainContent').innerHTML = renderTable(issuances.filter(i => (i.status === 'Transfer Pending' || i.status === 'Accepted') && i.issuedTo === currentUser.username && i.accountableTo !== currentUser.username), false, true);
+        }
+
+        function renderTable(data, showActions, isTransferView = false) {
+            if (!data.length) return '<div class="text-center py-20 text-slate-400 flex flex-col items-center"><svg class="h-12 w-12 text-slate-200 mb-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" stroke-width="2"/></svg>No records found.</div>';
+            return `
+                <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+                    <table class="w-full text-sm">
+                        <thead class="bg-slate-50 border-b font-bold text-slate-600">
+                            <tr><th class="p-4 text-left">Series</th><th class="p-4 text-left">Date</th><th class="p-4 text-left">Asset</th><th class="p-4 text-left">Accountable</th><th class="p-4 text-left">Status</th>${showActions ? '<th class="p-4 text-center">Actions</th>' : ''}</tr>
+                        </thead>
+                        <tbody>${data.map(i => `
+                            <tr class="border-b last:border-0 hover:bg-slate-50 transition-colors">
+                                <td class="p-4 font-mono font-bold text-blue-600">${i.series}</td>
+                                <td class="p-4 text-slate-600">${i.date}</td>
+                                <td class="p-4">
+                                    <div class="font-semibold text-slate-800">${i.assetCode}</div>
+                                    <div class="text-xs text-slate-500">${i.assetDescription}</div>
+                                </td>
+                                <td class="p-4 font-medium text-slate-700">${i.accountableTo}</td>
+                                <td class="p-4"><span class="px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider ${i.status.includes('Pending') ? 'bg-amber-100 text-amber-700' : (i.status === 'Rejected' ? 'bg-red-100 text-red-700' : 'bg-green-100 text-green-700')}">${i.status}</span></td>
+                                ${showActions ? `<td class="p-4 text-center">
+                                    <div class="flex items-center justify-center space-x-2">
+                                        <button onclick="handleAcceptance('${i.assetCode}')" class="bg-blue-600 text-white px-3 py-1.5 rounded-lg shadow-sm text-xs font-bold hover:bg-blue-700 transition-all">Accept</button>
+                                        <button onclick="handleRejection('${i.assetCode}')" class="bg-red-50 text-red-600 border border-red-100 px-3 py-1.5 rounded-lg text-xs font-bold hover:bg-red-100 transition-all">Reject</button>
+                                    </div>
+                                </td>` : ''}
+                            </tr>`).join('')}
+                        </tbody>
+                    </table>
+                </div>
+            `;
+        }
+
+        function handleAcceptance(code) {
+            const i = issuances.find(item => item.assetCode === code);
+            if (!i) return;
+            if (i.status === 'Issuance Pending') i.status = i.issuedTo === i.accountableTo ? 'Accepted' : 'Transfer Pending';
+            else if (i.status === 'Transfer Pending') i.status = 'Accepted';
+            showReceiving();
+        }
+
+        function handleRejection(code) {
+            const i = issuances.find(item => item.assetCode === code);
+            if (!i) return;
+            
+            // Mark as Rejected
+            i.status = 'Rejected';
+            
+            // Revert asset to Available in the master list
+            const assetObj = availableAssets.find(a => a.code === code);
+            if (assetObj) assetObj.status = 'Available';
+            
+            // Refresh view
+            showReceiving();
+        }
+    </script>
+</body>
+</html>
